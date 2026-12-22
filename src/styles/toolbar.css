@@ -1,0 +1,76 @@
+/* --- Formatting Toolbar (Signal Design System) --- */
+
+.editor-pane {
+  container-type: inline-size;
+}
+
+.format-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-3);
+  flex-shrink: 0;
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--hairline);
+  background-color: var(--surface);
+}
+
+.format-group {
+  display: flex;
+  gap: 2px;
+}
+
+/* In a very narrow pane, let buttons wrap individually to save height */
+@container (max-width: 320px) {
+  .format-toolbar {
+    gap: 2px;
+  }
+
+  .format-group {
+    display: contents;
+  }
+}
+
+.format-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--fg-2);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
+}
+
+.format-btn:hover {
+  background-color: var(--surface-2);
+  color: var(--fg-1);
+}
+
+.format-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.format-btn[aria-pressed="true"] {
+  background-color: var(--accent-tint);
+  color: var(--accent-text);
+}
+
+.format-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
