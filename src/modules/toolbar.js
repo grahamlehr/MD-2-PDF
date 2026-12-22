@@ -1,5 +1,8 @@
 /* --- Formatting Toolbar: Markdown formatting for the CodeMirror editor --- */
 import { undo, redo } from '@codemirror/commands';
+import {
+  findTable, columnAt, cellRange, addRow, deleteRow, addColumn, deleteColumn, setAlignment, tidy, linesToTable,
+} from './tableTools.js';
 
 export function mountToolbar(toolbar, editor) {
   const view = editor.editorView;
@@ -227,13 +230,79 @@ export function mountToolbar(toolbar, editor) {
   };
 
   const TABLE = '| Column 1 | Column 2 | Column 3 |\n| --- | --- | --- |\n| Text | Text | Text |\n| Text | Text | Text |';
+  // Selected tab or comma separated text becomes a table; otherwise insert a blank one.
+  const insertTable = () => {
+    const range = getRange();
+    if (range.from !== range.to) {
+      const lines = getLines(range);
+      while (lines.length && !lines[0].text.trim()) lines.shift();
+      while (lines.length && !lines[lines.length - 1].text.trim()) lines.pop();
+      const table = linesToTable(lines.map((l) => l.text));
+      if (table) {
+        const before = neighbour(lines[0], -1).trim() ? '\n' : '';
+        const after = neighbour(lines[lines.length - 1], 1).trim() ? '\n' : '';
+        replaceLines(lines, table, before, after);
+        return;
+      }
+    }
+    insertBlock(TABLE, 'Column 1');
+  };
+
+  // The table around the cursor, with the cursor's row and column within it.
+  const tableContext = () => {
+    const { doc, selection } = view.state;
+    const { head } = selection.main;
+    const line = doc.lineAt(head);
+    if (!line.text.trim()) return null;
+    const table = findTable(doc.toString().split('\n'), line.number - 1);
+    if (!table) return null;
+    const column = columnAt(line.text, head - line.from, table.header.length);
+    const offset = head - line.from - cellRange(line.text, column).from;
+    return { table, row: line.number - 1 - table.start, column, offset };
+  };
+
+  const tableActions = {
+    'row-add': addRow,
+    'row-delete': deleteRow,
+    'col-add': addColumn,
+    'col-delete': deleteColumn,
+    'align-left': (t, r, c) => setAlignment(t, r, c, 'left'),
+    'align-center': (t, r, c) => setAlignment(t, r, c, 'center'),
+    'align-right': (t, r, c) => setAlignment(t, r, c, 'right'),
+    tidy,
+  };
+
+  // One dispatch per action, so a single undo reverses it.
+  const runTable = (name) => {
+    const context = tableContext();
+    const next = context && tableActions[name](context.table, context.row, context.column);
+    if (!next) return;
+    const { doc } = view.state;
+    const from = doc.line(context.table.start + 1).from;
+    const to = doc.line(context.table.end + 1).to;
+    const insert = next.lines.join('\n');
+    const lineStart = from + next.lines.slice(0, next.row).reduce((sum, l) => sum + l.length + 1, 0);
+    const cell = cellRange(next.lines[next.row], next.column);
+    let anchor = cell.to;
+    let head = cell.to;
+    if (name === 'col-add') anchor = cell.from; // select the placeholder so typing replaces it
+    else if (name === 'tidy' || name.startsWith('align')) {
+      // Stay at the same place in the text while the padding moves around it.
+      anchor = head = cell.from + Math.max(0, Math.min(context.offset, cell.to - cell.from));
+    }
+    dispatch({
+      changes: insert === doc.sliceString(from, to) ? undefined : { from, to, insert },
+      selection: { anchor: lineStart + anchor, head: lineStart + head },
+    });
+  };
+
   const actions = {
     undo: () => undo(view),
     redo: () => redo(view),
     quote: toggleQuote,
     code: toggleCode,
     link: insertLink,
-    table: () => insertBlock(TABLE, 'Column 1'),
+    table: insertTable,
     hr: () => insertBlock('---'),
     pagebreak: () => insertBlock('[[pagebreak]]'),
   };
@@ -241,7 +310,24 @@ export function mountToolbar(toolbar, editor) {
   ['bold', 'italic', 'strike'].forEach((k) => { actions[k] = () => toggleInline(k); });
 
   const buttons = [...toolbar.querySelectorAll('[data-format]')];
+  const tableBar = document.getElementById('table-toolbar');
+  const tableButtons = tableBar ? [...tableBar.querySelectorAll('[data-table]')] : [];
+  const refreshTable = () => {
+    if (!tableBar) return;
+    const context = tableContext();
+    tableBar.hidden = !context;
+    if (!context) return;
+    const { table, row, column } = context;
+    tableButtons.forEach((b) => {
+      const name = b.dataset.table;
+      if (name === 'row-delete') b.disabled = row < 2;
+      else if (name === 'col-delete') b.disabled = table.header.length < 2;
+      else if (name.startsWith('align-')) b.setAttribute('aria-pressed', table.aligns[column] === name.slice(6));
+    });
+  };
+
   const refresh = () => {
+    refreshTable();
     const { from, to } = view.state.selection.main;
     const line = view.state.doc.lineAt(from);
     const { type, quote } = parse(line.text);
@@ -277,6 +363,13 @@ export function mountToolbar(toolbar, editor) {
   toolbar.addEventListener('click', (e) => {
     const button = e.target.closest('[data-format]');
     if (button) run(button.dataset.format);
+  });
+  tableBar?.addEventListener('mousedown', (e) => e.preventDefault());
+  tableBar?.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-table]');
+    if (!button) return;
+    runTable(button.dataset.table);
+    view.focus();
   });
   editor.containerEl.addEventListener('keydown', (e) => {
     if (!(isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)) return;

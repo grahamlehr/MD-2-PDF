@@ -2,6 +2,7 @@
 import { Previewer } from 'pagedjs';
 import mermaid from 'mermaid';
 import Prism from 'prismjs';
+import { registerTableHooks } from './tablePagination.js';
 
 // Import Prism language components
 import 'prismjs/components/prism-markup.js';
@@ -40,6 +41,10 @@ mermaid.initialize({
   theme: 'neutral',
   logLevel: 5
 });
+
+// Vertical alignment of table cells. 'theme' (or an older document with no setting) leaves the theme in charge.
+const VALIGN = ['top', 'middle', 'bottom'];
+const valignRule = (doc) => (VALIGN.includes(doc.tableValign) ? `vertical-align: ${doc.tableValign} !important;` : '');
 
 export class PreviewRenderer {
   constructor(options = {}) {
@@ -193,6 +198,7 @@ export class PreviewRenderer {
       #draft-content table td {
         border-bottom: ${borderStyle} !important;
         padding: ${paddingStyle} !important;
+        ${valignRule(this.currentDoc)}
       }
       #draft-content table th {
         border-top: var(--border-rule) solid var(--rule) !important;
@@ -684,19 +690,23 @@ export class PreviewRenderer {
             table ${stripeStyle}
           `;
 
+          const keepTablesWhole = this.currentDoc.tableSplit === false;
+          const tableLayoutRules = `
+            table th, table td { ${valignRule(this.currentDoc)} }
+            ${keepTablesWhole ? 'table:not(.pdf-table-oversized) { break-inside: avoid !important; }' : ''}
+          `;
+
           styleEl.textContent = `
             ${previewCss}
             ${absolutePageRules}
             ${THEMES[templateVal] || signalTheme}
             ${tableRules}
+            ${tableLayoutRules}
             ${customCss}
           `;
 
           // Discard if obsolete or no longer in print mode
           if (renderId !== this.currentRenderId || this.activeMode !== 'print') return;
-
-          // Clean up any previously inserted Paged.js styles to avoid style leakage and cascade pollution
-          document.head.querySelectorAll('[data-pagedjs-inserted-styles]').forEach(el => el.remove());
 
           // Reset CSS zoom/transform to 1 BEFORE Paged.js measures page boxes and column widths.
           // Otherwise Paged.js compares zoomed getBoundingClientRect() against unzoomed columnGap and loses pages.
@@ -704,25 +714,40 @@ export class PreviewRenderer {
           this.printContainer.style.transform = '';
           this.printContainer.style.setProperty('--preview-zoom', '1');
 
-          // Clear target container and apply theme class before pagination
+          // Apply theme class before pagination
           this.printContainer.className = `theme-${templateVal} text-size-${textSizeVal}`;
           this.printContainer.style.setProperty('--pdf-font-size-scale', scaleFactor.toString());
-          this.printContainer.innerHTML = '';
-
-          // Instantiate a fresh Previewer on every render to avoid concurrency/state conflicts
-          const previewer = new Previewer();
-          this.registerPaginationHooks(previewer);
 
           // Prepare stylesheet object for Paged.js to parse and apply
           const stylesheetObj = {};
           stylesheetObj[window.location.href] = styleEl.textContent;
 
-          // Run Paged.js previewer with explicit stylesheet list to prevent fallback to 1-inch default margins
-          const flow = await previewer.preview(
-            this.printSource.innerHTML,
-            [stylesheetObj],
-            this.printContainer
-          );
+          const sourceTables = [...this.printSource.querySelectorAll('table')];
+          sourceTables.forEach((table, i) => { table.dataset.tableIndex = i; });
+
+          const paginate = () => {
+            document.head.querySelectorAll('[data-pagedjs-inserted-styles]').forEach(el => el.remove());
+            this.printContainer.innerHTML = '';
+
+            // Instantiate a fresh Previewer on every render to avoid concurrency/state conflicts
+            const previewer = new Previewer();
+            this.registerPaginationHooks(previewer);
+            registerTableHooks(previewer, { repeatHeader: this.currentDoc.tableRepeatHeader !== false });
+
+            // Run Paged.js previewer with explicit stylesheet list to prevent fallback to 1-inch default margins
+            return previewer.preview(this.printSource.innerHTML, [stylesheetObj], this.printContainer);
+          };
+          let flow = await paginate();
+
+          // A table taller than a page has to split even when splitting is off. Only a first pass shows which
+          // ones those are; let them split normally, so they start in place instead of on a page of their own.
+          if (keepTablesWhole && renderId === this.currentRenderId) {
+            const oversized = this.printContainer.querySelectorAll('table[data-split-from]');
+            if (oversized.length) {
+              oversized.forEach((part) => sourceTables[part.dataset.tableIndex]?.classList.add('pdf-table-oversized'));
+              flow = await paginate();
+            }
+          }
 
           // Remove Paged.js's internal ResizeObserver on each page before applying preview zoom,
           // because Paged.js's ResizeObserver compares zoomed getBoundingClientRect() to unzoomed contentRect.
@@ -742,6 +767,7 @@ export class PreviewRenderer {
             return;
           }
 
+          this.printContainer.classList.add('pdf-laid-out');
           this.statusText.textContent = 'Print layout ready';
           this.updateZoom();
         } catch (err) {

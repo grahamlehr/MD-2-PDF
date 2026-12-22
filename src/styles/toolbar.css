@@ -15,6 +15,10 @@
   background-color: var(--surface);
 }
 
+.format-toolbar[hidden] {
+  display: none;
+}
+
 .format-group {
   display: flex;
   gap: 2px;
@@ -46,6 +50,7 @@
   font-size: 13px;
   font-weight: var(--weight-semibold);
   line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
 }
@@ -65,6 +70,12 @@
   color: var(--accent-text);
 }
 
+.format-btn:disabled {
+  background: none;
+  color: var(--fg-3);
+  cursor: default;
+}
+
 .format-btn svg {
   width: 16px;
   height: 16px;
@@ -73,4 +84,9 @@
   stroke-width: 2;
   stroke-linecap: square;
   stroke-linejoin: miter;
+}
+
+.table-toolbar {
+  border-top: 1px solid var(--hairline);
+  border-bottom: none;
 }

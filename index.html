@@ -185,6 +185,25 @@
             <div class="editor-container-wrapper" id="editor-container">
               <!-- CodeMirror 6 will mount here -->
             </div>
+            <!-- Below the editor, so the text does not move when it appears -->
+            <div class="format-toolbar table-toolbar" id="table-toolbar" role="toolbar" aria-label="Table tools" hidden>
+              <div class="format-group" role="group" aria-label="Rows">
+                <button type="button" class="format-btn" data-table="row-add" title="Add row below" aria-label="Add row below">+ Row</button>
+                <button type="button" class="format-btn" data-table="row-delete" title="Delete row" aria-label="Delete row">− Row</button>
+              </div>
+              <div class="format-group" role="group" aria-label="Columns">
+                <button type="button" class="format-btn" data-table="col-add" title="Add column to the right" aria-label="Add column to the right">+ Column</button>
+                <button type="button" class="format-btn" data-table="col-delete" title="Delete column" aria-label="Delete column">− Column</button>
+              </div>
+              <div class="format-group" role="group" aria-label="Column alignment">
+                <button type="button" class="format-btn" data-table="align-left" title="Align column left" aria-label="Align column left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h11M3 18h15"/></svg></button>
+                <button type="button" class="format-btn" data-table="align-center" title="Align column centre" aria-label="Align column centre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M6.5 12h11M4.5 18h15"/></svg></button>
+                <button type="button" class="format-btn" data-table="align-right" title="Align column right" aria-label="Align column right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M10 12h11M6 18h15"/></svg></button>
+              </div>
+              <div class="format-group" role="group" aria-label="Layout">
+                <button type="button" class="format-btn" data-table="tidy" title="Line up the columns in the editor" aria-label="Line up the columns in the editor">Tidy</button>
+              </div>
+            </div>
           </div>
           
           <!-- Adjustable Split Divider -->
@@ -400,10 +419,35 @@
                 </select>
               </div>
             </div>
+            <div class="sg-field">
+              <span class="sg-field__hint">Vertical alignment</span>
+              <div class="select-wrapper">
+                <select id="table-valign" class="sg-select" aria-label="Vertical alignment of table contents">
+                  <option value="theme" selected>Theme default</option>
+                  <option value="top">Top</option>
+                  <option value="middle">Centre</option>
+                  <option value="bottom">Bottom</option>
+                </select>
+              </div>
+            </div>
             <div class="toggle-setting">
               <span class="toggle-setting-text">Striped rows</span>
               <label class="sg-switch">
                 <input type="checkbox" role="switch" id="table-stripes" checked>
+                <span class="sg-switch__track"></span>
+              </label>
+            </div>
+            <div class="toggle-setting">
+              <span class="toggle-setting-text">Split tables across pages</span>
+              <label class="sg-switch">
+                <input type="checkbox" role="switch" id="table-split" aria-label="Split tables across pages" checked>
+                <span class="sg-switch__track"></span>
+              </label>
+            </div>
+            <div class="toggle-setting">
+              <span class="toggle-setting-text">Repeat header on each page</span>
+              <label class="sg-switch">
+                <input type="checkbox" role="switch" id="table-repeat-header" aria-label="Repeat header on each page" checked>
                 <span class="sg-switch__track"></span>
               </label>
             </div>
