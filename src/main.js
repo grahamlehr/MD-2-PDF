@@ -4,6 +4,7 @@
 import './styles/signal.css';
 import './styles/app.css';
 import './styles/editor.css';
+import './styles/toolbar.css';
 
 // Import UI module and initialize
 import { ui } from './modules/ui.js';

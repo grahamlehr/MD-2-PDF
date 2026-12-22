@@ -3,6 +3,7 @@ import { documentManager } from './documentManager.js';
 import { markdownParser } from './markdownParser.js';
 import { previewRenderer } from './previewRenderer.js';
 import { MarkdownEditor } from './editor.js';
+import { mountToolbar } from './toolbar.js';
 
 const UI_THEME_KEY = 'sg-theme';
 
@@ -67,6 +68,7 @@ class UIController {
       onSave: () => this.triggerImmediateSave(),
       onSelectionChange: (selectionInfo) => this.handleSelectionChange(selectionInfo)
     });
+    mountToolbar(document.getElementById('format-toolbar'), this.editor);
 
     // 2. Load Active Document
     this.loadActiveDocument();
