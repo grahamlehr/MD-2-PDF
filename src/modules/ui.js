@@ -45,6 +45,9 @@ class UIController {
     this.tableBordersSelect = document.getElementById('table-borders');
     this.tablePaddingSelect = document.getElementById('table-padding');
     this.tableStripesToggle = document.getElementById('table-stripes');
+    this.tableValignSelect = document.getElementById('table-valign');
+    this.tableSplitToggle = document.getElementById('table-split');
+    this.tableRepeatHeaderToggle = document.getElementById('table-repeat-header');
     this.pdfHeaderText = document.getElementById('pdf-header-text');
     this.pdfFooterText = document.getElementById('pdf-footer-text');
     this.customCssEditor = document.getElementById('custom-css-editor');
@@ -177,6 +180,9 @@ class UIController {
     this.tableBordersSelect.value = doc.tableBorders || 'charcoal-0.5';
     this.tablePaddingSelect.value = doc.tablePadding || 'normal';
     this.tableStripesToggle.checked = doc.tableStripes !== false;
+    this.tableValignSelect.value = doc.tableValign || 'theme';
+    this.tableSplitToggle.checked = doc.tableSplit !== false;
+    this.tableRepeatHeaderToggle.checked = doc.tableRepeatHeader !== false;
     this.pdfHeaderText.value = doc.headerText || '';
     this.pdfFooterText.value = doc.footerText || '';
     this.customCssEditor.value = doc.customCss || '';
@@ -610,6 +616,21 @@ class UIController {
 
     this.tableStripesToggle.addEventListener('change', (e) => {
       documentManager.updateActive({ tableStripes: e.target.checked });
+      this.triggerImmediateSave();
+    });
+
+    this.tableValignSelect.addEventListener('change', (e) => {
+      documentManager.updateActive({ tableValign: e.target.value });
+      this.triggerImmediateSave();
+    });
+
+    this.tableSplitToggle.addEventListener('change', (e) => {
+      documentManager.updateActive({ tableSplit: e.target.checked });
+      this.triggerImmediateSave();
+    });
+
+    this.tableRepeatHeaderToggle.addEventListener('change', (e) => {
+      documentManager.updateActive({ tableRepeatHeader: e.target.checked });
       this.triggerImmediateSave();
     });
 

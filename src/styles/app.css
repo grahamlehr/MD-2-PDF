@@ -1071,6 +1071,12 @@ textarea {
   width: 100%;
 }
 
+/* Paged.js measures pages with hidden overflow columns. Once laid out they only do harm: zooming rounds table
+   borders up, and the extra pixels can push a page's last row into a hidden column. */
+.pdf-laid-out .pagedjs_page_content {
+  columns: auto !important;
+}
+
 .pagedjs_page {
   background: white;
   border: var(--border-rule) solid var(--neutral-900);

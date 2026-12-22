@@ -197,6 +197,9 @@ class DocumentManager {
       tableBorders: 'charcoal-0.5',
       tablePadding: 'normal',
       tableStripes: true,
+      tableValign: 'theme',
+      tableSplit: true,
+      tableRepeatHeader: true,
       lastModified: Date.now()
     };
     
